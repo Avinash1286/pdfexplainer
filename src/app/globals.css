@@ -1,26 +1,293 @@
 @import "tailwindcss";
 
+/* The app is designed light-only (components hardcode light palette classes),
+   so dark: utilities are gated behind a .dark class that is never applied —
+   otherwise Tailwind v4 would activate them from the OS color scheme and
+   half-switch the UI. If a real dark theme is built later, toggle .dark on
+   <html> and restore dark token values alongside it. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* -----------------------------------------------------------------------
+   Design tokens
+   ----------------------------------------------------------------------- */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+
+  /* Surfaces — cool near-white page like Brilliant, white cards on top. */
+  --color-canvas: #f7f8fb;
+  --color-canvas-soft: #eef1f6;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f3f5f9;
+  --color-surface-inverted: #0b0c10;
+
+  /* Text */
+  --color-fg: #0a0a0a;
+  --color-fg-muted: #4b5563;
+  --color-fg-subtle: #94a3b8;
+  --color-fg-on-inverted: #fafaf9;
+
+  /* Borders */
+  --color-border: #e5e7eb;
+  --color-border-strong: #d4d4d8;
+
+  /* Brand (Brilliant-style blue) */
+  --color-brand: #2560eb;
+  --color-brand-hover: #1d4bd7;
+  --color-brand-soft: #eff5ff;
+  --color-brand-fg: #ffffff;
+
+  /* Accent (AI signals, narration highlight) */
+  --color-accent: #0ea5e9;
+  --color-accent-soft: #e0f2fe;
+
+  /* Status */
+  --color-success: #059669;
+  --color-success-soft: #ecfdf5;
+  --color-warning: #d97706;
+  --color-warning-soft: #fffbeb;
+  --color-danger: #dc2626;
+  --color-danger-soft: #fef2f2;
+
+  /* Effects */
+  --color-ring: #6094f9;
+  --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.04), 0 0 0 1px rgb(15 23 42 / 0.04);
+  --shadow-elevated:
+    0 1px 2px rgb(15 23 42 / 0.04),
+    0 8px 24px -8px rgb(15 23 42 / 0.12);
+  --shadow-glow: 0 0 0 4px rgb(99 102 241 / 0.18);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-background: var(--color-canvas);
+  --color-foreground: var(--color-fg);
+  --color-ring: var(--color-ring);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  /* Brand palette exposed to Tailwind utilities — Brilliant-style blue. */
+  --color-brand-50: #eff5ff;
+  --color-brand-100: #dce8fe;
+  --color-brand-200: #c0d6fd;
+  --color-brand-300: #93bafc;
+  --color-brand-400: #6094f9;
+  --color-brand-500: #3b74f5;
+  --color-brand-600: #2560eb;
+  --color-brand-700: #1d4bd7;
+  --color-brand-800: #1e3faf;
+  --color-brand-900: #1e3a8a;
+  --color-brand-950: #172554;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* -----------------------------------------------------------------------
+   Base
+   ----------------------------------------------------------------------- */
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-canvas);
+  color: var(--color-fg);
+  font-family: var(--font-sans, ui-sans-serif, system-ui);
+  font-feature-settings: "ss01", "cv11";
+}
+
+::selection {
+  background: var(--color-brand);
+  color: var(--color-brand-fg);
+}
+
+/* Refined scrollbar (WebKit). Kept subtle so it doesn't compete. */
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgb(15 23 42 / 0.12);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: rgb(15 23 42 / 0.22);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+}
+/* -----------------------------------------------------------------------
+   Reusable utilities
+   ----------------------------------------------------------------------- */
+
+/* A subtle dotted backdrop used on hero / empty surfaces. */
+.bg-dot-grid {
+  background-image:
+    radial-gradient(circle at 1px 1px, rgb(15 23 42 / 0.07) 1px, transparent 0);
+  background-size: 18px 18px;
+}
+
+/* Soft radial spotlight for hero. */
+.bg-spotlight {
+  background-image:
+    radial-gradient(60% 80% at 50% 0%, rgb(99 102 241 / 0.18), transparent 70%),
+    radial-gradient(40% 60% at 100% 100%, rgb(14 165 233 / 0.12), transparent 70%);
+}
+
+/* Frosted glass panel (used over PDF stage / hero). */
+.glass {
+  background: rgb(255 255 255 / 0.72);
+  backdrop-filter: saturate(140%) blur(14px);
+  -webkit-backdrop-filter: saturate(140%) blur(14px);
+}
+
+/* Underline-on-hover for inline links. */
+.link-underline {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  background-size: 0 1px;
+  transition: background-size 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.link-underline:hover {
+  background-size: 100% 1px;
+}
+
+/* Reusable focus ring. */
+.focus-ring {
+  outline: none;
+}
+.focus-ring:focus-visible {
+  box-shadow: var(--shadow-glow);
+  border-color: var(--color-ring);
+}
+
+/* PDF.js text layer baseline. */
+.textLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+}
+
+/* -----------------------------------------------------------------------
+   Lesson overlay animations (preserved from previous globals)
+   ----------------------------------------------------------------------- */
+@keyframes overlay-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.15); opacity: 0.7; }
+}
+.overlay-pulse { animation: overlay-pulse 1.2s ease-in-out infinite; }
+
+/* Teaching sketch: each new board line "writes in". */
+@keyframes sketch-step-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.sketch-step-in { animation: sketch-step-in 340ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Diagram board: nodes/labels fade in, connectors draw themselves. */
+@keyframes sketch-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.sketch-fade-in { animation: sketch-fade-in 320ms ease-out; }
+
+@keyframes sketch-draw-in {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+.sketch-draw-in {
+  stroke-dasharray: 1;
+  animation: sketch-draw-in 500ms ease-out;
+}
+
+/* On-page circling gesture: the pen stroke draws itself around the item.
+   Pairs with pathLength={1} on the path so dasharray/offset are normalized. */
+@keyframes overlay-draw-in {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+.overlay-draw-in {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: overlay-draw-in 650ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.overlay-pointer {
+  transition:
+    left 350ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 350ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes overlay-laser-enter {
+  from {
+    left: var(--laser-start-left);
+    top: var(--laser-start-top);
+    opacity: 0;
+  }
+  25% { opacity: 1; }
+  to {
+    left: var(--laser-left);
+    top: var(--laser-top);
+    opacity: 1;
+  }
+}
+
+@keyframes overlay-laser-ring {
+  from {
+    height: 0.75rem;
+    width: 0.75rem;
+    opacity: 0.7;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    height: 0.75rem;
+    width: 0.75rem;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(3);
+  }
+}
+
+.overlay-laser {
+  animation: overlay-laser-enter 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.overlay-laser-ring {
+  animation: overlay-laser-ring 1.4s ease-out infinite;
+  left: 50%;
+  top: 50%;
+}
+
+/* -----------------------------------------------------------------------
+   Marquee / shimmer loaders
+   ----------------------------------------------------------------------- */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    rgb(15 23 42 / 0.04) 0%,
+    rgb(15 23 42 / 0.08) 50%,
+    rgb(15 23 42 / 0.04) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+/* -----------------------------------------------------------------------
+   Marquee progress bar (for upload & processing)
+   ----------------------------------------------------------------------- */
+@keyframes indeterminate-bar {
+  0% { transform: translateX(-100%); }
+  50% { transform: translateX(40%); }
+  100% { transform: translateX(120%); }
+}
+.indeterminate-bar {
+  animation: indeterminate-bar 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
